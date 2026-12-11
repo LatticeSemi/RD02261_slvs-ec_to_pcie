@@ -1,0 +1,127 @@
+set device "LFCPNX-100"
+set device_int "jd5d80"
+set package "LFG672"
+set package_int "LFG672"
+set speed "9_High-Performance_1.0V"
+set speed_int "12"
+set operation "Commercial"
+set family "LFCPNX"
+set architecture "jd5d00"
+set partnumber "LFCPNX-100-9LFG672C"
+set WRAPPER_INST "lscc_slvsec_rx_inst"
+set FAMILY "LFCPNX"
+set LANE_WIDTH 4
+set LANE_ID "4"
+set TX_RX_BOND_MODE_Q0 "0b00100"
+set TX_RX_BOND_MODE_Q1 "0b00000"
+set TX_RX_DIVMODE_0 1
+set TX_RX_M_A 8
+set TX_RX_F_A 1
+set TX_RX_N_A 10
+set BIT_PER_PIXEL 8
+set NATIVE_INTF "DISABLED"
+set AXI4_INTF "DISABLED"
+set UVSI_INTF "ENABLED"
+set BAUD_GRADE 1
+set PIX_PER_CLK 4
+set PIX_PER_CLK_UVSI 4
+set UVSI_WIDTH 32
+set PIX_WIDTH 32
+set PIX_CLK 150.000000
+set LINE_LENGTH 4096
+set BUFFER_DEPTH 512
+set FIFO_DELAY 270
+set HDR_INFO "ENABLED"
+
+
+set PIX_CLK_PERIOD [expr {double(round(1000000/$PIX_CLK))/1000}]
+
+set_false_path -from [get_nets -hierarchical *reset*]
+
+create_clock -name {refclk_p_i} -period 8 [get_ports refclk_p_i]
+create_clock -name {refclk_n_i} -period 8 [get_ports refclk_n_i]
+create_clock -name {apb_pclk_i} -period 8 [get_ports apb_pclk_i]
+create_clock -name {mpcs_clkin_i} -period 8 [get_ports mpcs_clkin_i]
+
+if {$NATIVE_INTF == "ENABLED" || $UVSI_INTF == "ENABLED"} {
+create_clock -name {pixel_clk_i} -period $PIX_CLK_PERIOD [get_ports pixel_clk_i]
+}
+
+if {$AXI4_INTF == "ENABLED"} {
+create_clock -name {m_aclk_i} -period $PIX_CLK_PERIOD [get_ports m_aclk_i]
+}
+
+
+########################
+## please copy the commented constraints below to your post-synthesis constraints file (*.pdc) and modify the hierachy/net_names of this clock: 
+## *mpcs_rx_clk_w*
+## please check the netlist, or the PAR timing results, for the corrrect path and net names of these clock nets.
+## *mpcs_rx_clk_w[0] - for lane0, *mpcs_rx_clk_w[1] - for lane1, ...., *mpcs_rx_clk_w[7] - for lane7
+
+##if {$LANE_WIDTH == 1} {
+##  create_clock -name {mpcs_rx_clk_w} -period 8 [get_nets -hierarchical {lscc_slvsec_rx_inst/mpcs_rx_clk_w[0]}]
+##}
+##if {$LANE_WIDTH == 2} {
+##  create_clock -name {mpcs_rx_clk_w} -period 8 [get_nets -hierarchical {lscc_slvsec_rx_inst/mpcs_rx_clk_w[0] lscc_slvsec_rx_inst/mpcs_rx_clk_w[1]}]
+##}
+##if {$LANE_WIDTH == 4} {
+##  create_clock -name {mpcs_rx_clk_w} -period 8 [get_nets -hierarchical {lscc_slvsec_rx_inst/mpcs_rx_clk_w[0] lscc_slvsec_rx_inst/mpcs_rx_clk_w[1] lscc_slvsec_rx_inst/mpcs_rx_clk_w[2] lscc_slvsec_rx_inst/mpcs_rx_clk_w[3]}]
+##}
+##if {$LANE_WIDTH == 6} {
+##  create_clock -name {mpcs_rx_clk_w} -period 8 [get_nets -hierarchical {lscc_slvsec_rx_inst/mpcs_rx_clk_w[0] lscc_slvsec_rx_inst/mpcs_rx_clk_w[1] lscc_slvsec_rx_inst/mpcs_rx_clk_w[2] lscc_slvsec_rx_inst/mpcs_rx_clk_w[3] lscc_slvsec_rx_inst/mpcs_rx_clk_w[4] lscc_slvsec_rx_inst/mpcs_rx_clk_w[5]}]
+##}
+##if {$LANE_WIDTH == 8} {
+##  create_clock -name {mpcs_rx_clk_w} -period 8 [get_nets -hierarchical {lscc_slvsec_rx_inst/mpcs_rx_clk_w[0] lscc_slvsec_rx_inst/mpcs_rx_clk_w[1] lscc_slvsec_rx_inst/mpcs_rx_clk_w[2] lscc_slvsec_rx_inst/mpcs_rx_clk_w[3] lscc_slvsec_rx_inst/mpcs_rx_clk_w[4] lscc_slvsec_rx_inst/mpcs_rx_clk_w[5] lscc_slvsec_rx_inst/mpcs_rx_clk_w[6] lscc_slvsec_rx_inst/mpcs_rx_clk_w[7]}]
+##}
+
+## Template for false paths for Clock Domain Transfer
+## CDCs are already handled internally in the soft IP
+## Add the corresponding "mpcs_rx_clk_w" in the "asynchronous clock group"
+## If false path are reported, uncomment the applicable false path constraints
+## that are not yet covered by "asynchronous clock group"
+
+if {$NATIVE_INTF == "ENABLED"} {
+  if {$AXI4_INTF == "ENABLED"} {
+    set_clock_groups -group [get_clocks apb_pclk_i] -group [get_clocks mpcs_clkin_i] -group [get_clocks pixel_clk_i] -group [get_clocks m_aclk_i] -asynchronous
+  } else {
+    set_clock_groups -group [get_clocks apb_pclk_i] -group [get_clocks mpcs_clkin_i] -group [get_clocks pixel_clk_i] -asynchronous
+  }
+} elseif {$AXI4_INTF == "ENABLED"} {
+    set_clock_groups -group [get_clocks apb_pclk_i] -group [get_clocks mpcs_clkin_i] -group [get_clocks m_aclk_i] -asynchronous
+} else {
+    set_clock_groups -group [get_clocks apb_pclk_i] -group [get_clocks mpcs_clkin_i] -group [get_clocks pixel_clk_i] -asynchronous
+}
+
+## To APB Clock
+#set_false_path -from [get_clocks mpcs_clkin_i] -to [get_clocks apb_pclk_i]
+#set_false_path -from [get_clocks pixel_clk_i] -to [get_clocks apb_pclk_i]
+#set_false_path -from [get_clocks mpcs_rx_clk_w] -to [get_clocks apb_pclk_i]
+#
+### To Pixel Clock
+#set_false_path -from [get_clocks mpcs_clkin_i] -to [get_clocks pixel_clk_i]
+#
+### To MPCS clock
+#set_false_path -from [get_clocks mpcs_clkin_i] -to [get_clocks mpcs_rx_clk_w]
+
+
+## If reported as an error, this can be ignored or constrained. This is 
+## just a flag signal. 
+## please check the netlist, or the PAR timing results, for the corrrect path and net names of these clock nets.
+# set_multicycle_path -setup -from [get_cells lscc_slvsec_rx_inst/u_apb_csr/cfg_bytecycle_o*.ff_inst] -to [get_cells lscc_slvsec_rx_inst/u_slvsec_rx_core/u_packet_parser/u_pyld_crc32/pyld_err_flag_o.ff_inst] 2
+
+# You can add constraints below in the top-level PDC.
+# CDC is already handled inside the IP.
+#set_false_path -from [get_nets -hierarchical {lscc_slvsec_rx_inst/*/*/stdby*}]
+#set_false_path -from [get_nets -hierarchical {lscc_slvsec_rx_inst/*/cfg_*}]
+#set_false_path -from [get_nets -hierarchical {lscc_slvsec_rx_inst/*/attr_*}]
+#set_false_path -from [get_nets -hierarchical {lscc_slvsec_rx_inst/*/mpcs_ready*}]
+#set_false_path \
+#    -through [get_nets {sout_clk_0_c sout_clk_1_c sout_clk_2_c sout_clk_3_c}]
+#
+#set_multicycle_path -setup -from [get_pins -hierarchical {*PCSX4_inst/CH0_LMMIREADY*}] \
+#                    -to [get_pins -hierarchical {*u_lscc_csr2mpcs_lmmi/lmmi_in_rdata_o*.ff_inst/CE *u_lscc_csr2mpcs_lmmi/lmmi_in_rdata_valid_o.ff_inst/CE}] 2
+#set_multicycle_path -hold -from [get_pins -hierarchical {*PCSX4_inst/CH0_LMMIREADY*}] \
+#                    -to [get_pins -hierarchical {*u_lscc_csr2mpcs_lmmi/lmmi_in_rdata_o*.ff_inst/CE *u_lscc_csr2mpcs_lmmi/lmmi_in_rdata_valid_o.ff_inst/CE}] 1
+
+
+
